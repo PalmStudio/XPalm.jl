@@ -16,7 +16,10 @@
 - `fraction_first_female`: size of the first bunches on a young palm relative to the size 
 at maturity (dimensionless)
 - `potential_fruit_number_at_maturity`: potential number of fruits at maturity (number of fruits)
-- `potential_fruit_weight_at_maturity`: potential dry mass of one fruit at maturity (gDM)
+- `potential_fruit_weight_at_maturity` gives the potential mean dry mass per fruit
+  at the end of filling in a bunch from a mature palm (gDM per fruit). Estimate it
+  from the upper range of bunch means for well-filled bunches, using total fruit
+  dry mass divided by the corresponding fruit count.
 - `stalk_max_biomass`: maximum dry mass of the stalk (gDM)
 - `oil_content`: oil dry-mass fraction of the fruit (gDM oil gDM⁻¹ fruit)
 
@@ -28,7 +31,8 @@ at maturity (dimensionless)
 # Outputs
 
 - `potential_fruits_number`: potential number of fruits (number of fruits)
-- `final_potential_fruit_biomass`: potential dry mass per fruit (gDM)
+- `final_potential_fruit_biomass` gives the age-adjusted potential mean dry mass
+  per fruit (gDM per fruit).
 - `final_potential_biomass_stalk`: potential stalk dry mass (gDM)
 - `final_potential_biomass_oil_fruit`: potential oil dry mass per fruit (gDM)
 - `final_potential_biomass_non_oil_fruit`: potential non-oil dry mass per fruit (gDM)

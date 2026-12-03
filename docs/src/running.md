@@ -57,6 +57,21 @@ end
 !!! note
     The configuration file must contain all the parameters required by the model. Template files are available from the `examples` folder.
 
+## Potential fruit dry mass
+
+The `reproduction.yield_formation.potential_fruit_weight_at_maturity`
+parameter represents the potential mean dry mass per fruit at the end of
+filling in a bunch from a mature palm. XPalm adjusts that value for palm age
+and multiplies it by the fruit count to compute the potential dry mass of
+all fruits in the bunch.
+
+For each dissected bunch, divide the total dry mass of the fruits by the
+count of those same fruits. Keep the stalk and spikelets separate from the
+fruit mass. For example, 6 kg of fruit dry matter from 1,000 fruits gives
+a mean of 6 g of dry matter per fruit. Use the upper range of these bunch
+means from well-filled bunches on mature palms under favorable growing
+conditions to inform the potential.
+
 ## Meteorological input contracts
 
 Models that read meteorological forcing declare those fields separately from
