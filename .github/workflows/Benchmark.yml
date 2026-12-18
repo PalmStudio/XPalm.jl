@@ -33,7 +33,7 @@ jobs:
           using XPalm, PlantSimEngine, PlantGeom, MultiScaleTreeGraph, PlantMeteo
           @assert realpath(pkgdir(XPalm)) == realpath(pwd())
           @assert pkgversion(PlantSimEngine) == v"0.15.0"
-          @assert pkgversion(PlantGeom) == v"0.20.0"
+          @assert v"0.21" <= pkgversion(PlantGeom) < v"0.22"
           dependencies = Pkg.dependencies()
           sources = Dict{String,Any}()
           for package in (XPalm, PlantSimEngine, PlantGeom, MultiScaleTreeGraph, PlantMeteo)

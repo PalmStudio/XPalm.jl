@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Dependencies
+
+- Support PlantGeom 0.21 alongside 0.20. Tests and documentation use the 0.21 series.
+
 ### Reproductive lifecycle corrections
 
 - Separate rank-based leaf pruning from reproductive harvest. Pruning a leaf no
