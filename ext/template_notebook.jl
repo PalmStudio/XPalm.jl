@@ -63,10 +63,9 @@ md"""
 # ╔═╡ 1fa0b119-26fe-4807-8aea-50cdbd591656
 meteo = let
     m = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
-    m.duration .= Dates.Day(1)
-    m.timestep .= 1:nrow(m)
-    Weather(m)
-    m
+    daily = DataFrame(XPalm.prepare_weather(m; humidity_extrema_in_percent=false))
+    daily.timestep = 1:nrow(daily)
+    daily
 end
 
 # ╔═╡ 7165746e-cc57-4392-bb6b-705cb7221c24
