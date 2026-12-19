@@ -1,10 +1,39 @@
+"""
+    XPalm.prepare_weather(table; humidity_extrema_in_percent)
 
+Prepare daily weather rows for XPalm once, before running one or more scenarios.
+Set `humidity_extrema_in_percent=false` for the bundled CSV, where `Rh_min`
+and `Rh_max` are fractions. Set it to `true` for historical files that supply
+percentages. The returned rows contain percentages for `ET0_BP`, preserve
+the mean `Rh` and other fields, and include a one-day duration.
+
+The input must already contain daily energy totals in MJ m⁻² for `Rg` and
+`Ri_PAR_f`. This function does not aggregate subdaily weather or alter the
+source table. Use the returned rows directly in `xpalm` or `xpalm_scene`.
+"""
+function prepare_weather(table; humidity_extrema_in_percent::Bool)
+    upper = humidity_extrema_in_percent ? 100 : 1
+    return map(enumerate(Tables.namedtupleiterator(table))) do (i, row)
+        hasproperty(row, :Rh_min) && hasproperty(row, :Rh_max) ||
+            throw(ArgumentError("Weather row $i requires Rh_min and Rh_max."))
+        lo, hi = row.Rh_min, row.Rh_max
+        lo isa Real && hi isa Real && 0 <= lo <= hi <= upper ||
+            throw(ArgumentError("Weather row $i requires 0 ≤ Rh_min ≤ Rh_max ≤ $upper."))
+        duration = get(row, :duration, Dates.Day(1))
+        daily = duration isa Real ? duration == 86400 : isequal(duration, Dates.Day(1))
+        daily || throw(ArgumentError("Weather row $i must span one day. Aggregate subdaily data first."))
+        humidity = humidity_extrema_in_percent ? (Rh_min=lo, Rh_max=hi) :
+                   (Rh_min=100 * lo, Rh_max=100 * hi)
+        merge(row, humidity, (duration=Dates.Day(1),))
+    end
+end
 
 """
     xpalm(meteo; vars=Dict(:Scene => (:lai,)), architecture=false, palm=Palm(initiation_age=0, parameters=default_parameters()))
     xpalm(meteo, sink; vars=Dict(:Scene => (:lai,)), architecture=false, palm=Palm(initiation_age=0, parameters=default_parameters()))
 
-Run the XPalm model with the given meteo data and return the results in a DataFrame.
+Run the XPalm model with daily weather. Raw rows use percent humidity extrema for
+`ET0_BP`. Call [`XPalm.prepare_weather`](@ref) first for fractional extrema.
 
 # Arguments
 
@@ -16,14 +45,17 @@ Run the XPalm model with the given meteo data and return the results in a DataFr
 
 # Returns
 
-A `PlantSimEngine.Simulation`, or collected output rows when `sink` is supplied.
+A `PlantSimEngine.Simulation`, or a dictionary of tables keyed by scale when
+`sink` is supplied. Each table includes `timestep` and `node` identifiers.
 
 # Example
 
 ```julia
 using XPalm, CSV, DataFrames
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
-df = xpalm(meteo, DataFrame; vars=Dict(:Scene => (:lai,)))
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+weather = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
+results = xpalm(weather, DataFrame; vars=Dict(:Scene => (:lai,)))
+results[:Scene]
 ```
 """
 function xpalm(meteo, sink; vars=Dict(:Scene => (:lai,)), architecture=false, palm=Palm(initiation_age=0, parameters=default_parameters(), architecture=architecture))

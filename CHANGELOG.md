@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Daily weather
+
+- Use `XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)` with
+  the bundled fractional humidity data. The corrected examples can change
+  potential evapotranspiration and subsequent water and growth estimates.
+  Existing raw-input runs and numerical reference files are unchanged.
+- Set `parameters["radiation"]["k"]` in the worked example. Output tables
+  are keyed by scale and dates are matched using their timestep column.
+
 ### Dependencies
 
 - Support PlantGeom 0.21 alongside 0.20. Tests and documentation use the 0.21 series.
