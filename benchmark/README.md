@@ -137,7 +137,7 @@ is available as the manually selected **Full numerical and VPalm benchmark**
 GitHub Actions workflow. It does not run on ordinary PR pushes.
 
 The workflow uses Julia 1.12.1 and registered dependencies, first checks the
-unchanged `v0.7.0-dev` numerical oracle, then runs both AB and BA orders on the
+`v0.8.0` numerical reference with the historical raw weather, then runs both AB and BA orders on the
 same runner in fresh processes. Each order uses `nsteps=4160` and
 `warmup_steps=4160`; all daily-output and biomass checks remain enabled.
 The artifact retains both sets of CSVs, the resolved Project and Manifest,

@@ -55,7 +55,7 @@ jobs:
   fresh-architecture:
     name: Fresh architecture calls - Julia ${{ matrix.version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -75,13 +75,13 @@ jobs:
           Pkg.instantiate()
           Pkg.status()
       - name: Exercise each public entry in a separate Julia process
-        # Each process compiles its simulation independently; this is a cold-call
-        # correctness gate, separate from the unchanged warmed benchmark limits.
-        timeout-minutes: 25
+        # Bound each cold call independently. A fast case must not depend
+        # on how much compilation time earlier processes used.
         shell: bash
         run: |
           for entry in physiology palm applications sink simulation; do
-            julia --startup-file=no --project=test --color=yes test/fresh-architecture.jl "$entry"
+            echo "Testing $entry in a fresh process"
+            timeout --kill-after=1m 25m julia --startup-file=no --project=test --color=yes test/fresh-architecture.jl "$entry"
           done
 
   docs:

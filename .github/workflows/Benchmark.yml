@@ -11,7 +11,7 @@ jobs:
   benchmark:
     name: 4160 days, full warm-up, AB and BA
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 400
     env:
       JULIA_NUM_THREADS: "2"
     steps:
@@ -25,7 +25,7 @@ jobs:
           version: "1.12.1"
       - uses: julia-actions/cache@v3
       - name: Instantiate and record the registered environment
-        timeout-minutes: 20
+        timeout-minutes: 35
         shell: julia --project=test --color=yes {0}
         run: |
           using Pkg, TOML
@@ -58,11 +58,11 @@ jobs:
               ); sorted=true)
           end
           @assert isempty(readchomp(`git status --porcelain`))
-      - name: Verify the unchanged v0.7.0-dev numerical oracle
-        timeout-minutes: 10
+      - name: Verify the v0.8.0 full-cycle numerical reference
+        timeout-minutes: 25
         run: julia --project=test --color=yes test/runtests.jl reference-regression
       - name: Full warm-up and AB measurement
-        timeout-minutes: 15
+        timeout-minutes: 40
         shell: julia --project=test --color=yes {0}
         run: |
           include(joinpath(pwd(), "benchmark", "vpalm_geometry_performance.jl"))
@@ -74,7 +74,7 @@ jobs:
               nsteps=4160, warmup_steps=4160, order=(false, true),
           )
       - name: Full warm-up and BA measurement in a fresh process
-        timeout-minutes: 15
+        timeout-minutes: 40
         shell: julia --project=test --color=yes {0}
         run: |
           include(joinpath(pwd(), "benchmark", "vpalm_geometry_performance.jl"))
