@@ -1,4 +1,3 @@
-const REFERENCE_REGRESSION_BASELINE = REFERENCE_REGRESSION_CANDIDATE_BASELINE
 const REFERENCE_REGRESSION_DIR = joinpath(
     dirtest,
     "references",
@@ -48,10 +47,9 @@ end
 
 @testset "Released v0.7.0 numerical reference is preserved" begin
     # Protect the complete released oracle, including its historical metadata
-    # and README. The candidate must not make an intentional behavior change
-    # disappear by replacing or relabeling released numerical evidence.
+    # and README, even after adopting the new lifecycle and soil model.
     released = joinpath(dirtest, "references", "regression",
-        REFERENCE_REGRESSION_RELEASED_BASELINE)
+        REFERENCE_REGRESSION_PREVIOUS_BASELINE)
     expected_hashes = Dict(
         "README.md" => "65f6cf67091042019ef6a7eeac7b92e778daab4cd5fd6e0a937dc74c86d28e3b",
         "harvest_events.csv" => "c887048a8530f5c7834964ace71e2660b8b1a189b275787172da348116522b77",
@@ -64,15 +62,15 @@ end
     end
 end
 
-@testset "XPalm lifecycle candidate full-cycle numerical regression" begin
+@testset "XPalm v0.8.0 full-cycle numerical regression" begin
     metadata = TOML.parsefile(joinpath(REFERENCE_REGRESSION_DIR, "metadata.toml"))
     meteo_path = joinpath(dirname(dirname(pathof(XPalm))), "0-data", "meteo.csv")
     current_meteo_sha256 = bytes2hex(SHA.sha256(read(meteo_path)))
 
     @test metadata["source"]["baseline_id"] == REFERENCE_REGRESSION_BASELINE
-    @test metadata["source"]["release_state"] == "unreleased"
+    @test metadata["source"]["release_state"] == "released"
     @test metadata["source"]["xpalm_version"] == "0.7.0"
-    @test metadata["source"]["predecessor_baseline"] == REFERENCE_REGRESSION_RELEASED_BASELINE
+    @test metadata["source"]["predecessor_baseline"] == REFERENCE_REGRESSION_PREVIOUS_BASELINE
     @test metadata["source"]["scientific_change_id"] == REFERENCE_REGRESSION_SCIENTIFIC_CHANGE
     @test metadata["source"]["parameter_source"] == "XPalm.default_parameters()"
     @test occursin(r"^[0-9a-f]{40}$", metadata["source"]["xpalm_commit"])

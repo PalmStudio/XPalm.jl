@@ -23,10 +23,10 @@ nsteps = 4160
 start_date = "2012-01-05"
 
 [source]
-baseline_id = "v0.7.0-lifecycle-dev"
+baseline_id = "v0.8.0"
 parameter_source = "XPalm.default_parameters()"
 predecessor_baseline = "v0.7.0"
-release_state = "unreleased"
+release_state = "released"
 scientific_change_id = "reproductive-lifecycle-and-rooted-recharge"
 xpalm_commit = "af45322f7ca15ac8fa5b960ece8df25741124653"
 xpalm_version = "0.7.0"

@@ -9,7 +9,7 @@ using XPalm
 
 include(joinpath(@__DIR__, "..", "test", "reference_regression_helpers.jl"))
 
-const NEXT_RELEASE_REFERENCE_BASELINE = REFERENCE_REGRESSION_CANDIDATE_BASELINE
+const NEXT_RELEASE_REFERENCE_BASELINE = "candidate-dev"
 
 function git_revision(path)
     try
@@ -37,7 +37,7 @@ function write_reference_regression(output_dir; release_state=nothing)
     )
     existing = filter(file -> isfile(joinpath(output_dir, file)), expected_files)
     baseline_id = basename(output_dir)
-    baseline_id in ("v0.6.1", REFERENCE_REGRESSION_RELEASED_BASELINE) &&
+    baseline_id in ("v0.6.1", REFERENCE_REGRESSION_PREVIOUS_BASELINE, REFERENCE_REGRESSION_BASELINE) &&
         !isempty(existing) && error(
             "Released numerical references are immutable. Generate a separately " *
             "named unreleased candidate instead of overwriting $baseline_id.",
@@ -80,7 +80,7 @@ function write_reference_regression(output_dir; release_state=nothing)
             "xpalm_version" => string(Base.pkgversion(XPalm)),
             "xpalm_commit" => git_revision(package_root),
             "parameter_source" => "XPalm.default_parameters()",
-            "predecessor_baseline" => REFERENCE_REGRESSION_RELEASED_BASELINE,
+            "predecessor_baseline" => REFERENCE_REGRESSION_BASELINE,
             "scientific_change_id" => REFERENCE_REGRESSION_SCIENTIFIC_CHANGE,
             "scientific_sources_sha256" => Dict(
                 relpath(joinpath(directory, filename), package_root) =>

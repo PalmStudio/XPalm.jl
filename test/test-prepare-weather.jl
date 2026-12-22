@@ -39,15 +39,31 @@
 end
 
 @testset "Prepared weather in the public XPalm runner" begin
-    raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame; limit=3, ntasks=1)
+    raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame; limit=30, ntasks=1)
     weather = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
     parameters = XPalm.default_parameters()
     parameters["radiation"]["k"] = 0.6
     palm = XPalm.Palm(; parameters)
     light = only(filter(app -> app.model isa XPalm.Models.Beer, XPalm.model_applications(palm)))
     @test light.model.k == 0.6
-    results = XPalm.xpalm(weather, DataFrame; palm, vars=Dict(:Scene => (:ET0, :lai)))
+    vars = Dict(
+        :Scene => (:ET0, :lai),
+        :Soil => (:ftsw,),
+        :Plant => (:aPPFD, :carbon_assimilation),
+    )
+    results = XPalm.xpalm(weather, DataFrame; palm, vars)
     scene = results[:Scene]
     @test scene.ET0[1] ≈ 1.9011409688898888
     @test raw.date[scene.timestep] == raw.date
+
+    # This month includes a dry spell. Assimilation uses yesterday's soil water.
+    plant = results[:Plant]
+    soil = results[:Soil]
+    @test plant.timestep == soil.timestep == scene.timestep
+    radiation = parameters["radiation"]
+    previous_ftsw = [1.0; soil.ftsw[1:end-1]]
+    reduction = min.(1.0, previous_ftsw ./ radiation["threshold_ftsw"])
+    @test minimum(reduction) < 1
+    potential = plant.aPPFD ./ PlantSimEngine.Constants().J_to_umol .* radiation["RUE"]
+    @test plant.carbon_assimilation ≈ potential .* reduction
 end
