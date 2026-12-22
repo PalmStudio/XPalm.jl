@@ -32,7 +32,7 @@ jobs:
           Pkg.instantiate()
           using XPalm, PlantSimEngine, PlantGeom, MultiScaleTreeGraph, PlantMeteo
           @assert realpath(pkgdir(XPalm)) == realpath(pwd())
-          @assert v"0.15" <= pkgversion(PlantSimEngine) < v"0.16"
+          @assert v"0.15" <= pkgversion(PlantSimEngine) < v"0.17"
           @assert v"0.21" <= pkgversion(PlantGeom) < v"0.22"
           dependencies = Pkg.dependencies()
           sources = Dict{String,Any}()

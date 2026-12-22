@@ -4,6 +4,7 @@
 
 ### Dependencies
 
+- Support PlantSimEngine 0.16 alongside 0.15 in simulations, examples and benchmarks.
 - Support PlantGeom 0.21 alongside 0.20. Tests and documentation use the 0.21 series.
 
 ### Reproductive lifecycle corrections

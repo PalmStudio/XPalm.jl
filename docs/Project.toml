@@ -9,4 +9,4 @@ XPalm = {path = ".."}
 
 [compat]
 PlantGeom = "0.21"
-PlantSimEngine = "0.15"
+PlantSimEngine = "0.15, 0.16"
