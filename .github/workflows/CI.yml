@@ -10,6 +10,9 @@ concurrency:
   # Cancel intermediate builds: only if it is a pull request build.
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+env:
+  # Limit parallel code generation for the XPalm package image on hosted runners.
+  JULIA_IMAGE_THREADS: "1"
 jobs:
   test:
     name: Julia ${{ matrix.version }} - ${{ matrix.os }} - ${{ matrix.arch }} - ${{ github.event_name }}
@@ -55,7 +58,7 @@ jobs:
   fresh-architecture:
     name: Fresh architecture calls - Julia ${{ matrix.version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +70,7 @@ jobs:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v3
       - name: Configure fresh-call environment
-        timeout-minutes: 30
+        timeout-minutes: 60
         shell: julia --project=test --color=yes {0}
         run: |
           using Pkg

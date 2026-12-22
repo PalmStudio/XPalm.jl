@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 400
     env:
+      # As in CI, build the package image serially. Run the benchmark with two threads.
+      JULIA_IMAGE_THREADS: "1"
       JULIA_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@v7
@@ -25,11 +27,19 @@ jobs:
           version: "1.12.1"
       - uses: julia-actions/cache@v3
       - name: Instantiate and record the registered environment
-        timeout-minutes: 35
+        timeout-minutes: 60
         shell: julia --project=test --color=yes {0}
         run: |
           using Pkg, TOML
-          Pkg.instantiate()
+          # Record memory pressure while Julia builds the package images, before timing.
+          monitor = Timer(60; interval=60) do _
+              @info "Building package images" available_MiB=Sys.free_memory() ÷ 2^20
+          end
+          try
+              Pkg.instantiate()
+          finally
+              close(monitor)
+          end
           using XPalm, PlantSimEngine, PlantGeom, MultiScaleTreeGraph, PlantMeteo
           @assert realpath(pkgdir(XPalm)) == realpath(pwd())
           @assert v"0.15" <= pkgversion(PlantSimEngine) < v"0.17"
