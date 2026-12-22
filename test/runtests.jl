@@ -116,6 +116,7 @@ end
 
 @testset "Micrometeorology" begin
     include(joinpath(dirtest, "test-micrometeo.jl"))
+    include(joinpath(dirtest, "test-prepare-weather.jl"))
 end
 
 @testset "Environment input contracts" begin

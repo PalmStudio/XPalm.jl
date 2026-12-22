@@ -6,12 +6,14 @@ Run a simple simulation using default parameters and meteorological data:
 using XPalm, CSV, DataFrames
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Run simulation
-df = xpalm(meteo, DataFrame;
-    vars = Dict(:Scene => (:lai,)), # Request LAI as output
-)
+results = xpalm(meteo, DataFrame; vars=Dict(:Scene => (:lai,)))
+scene = results[:Scene]
+scene.date = raw.date[scene.timestep]
+first(scene, 5)
 ```
 
 !!! note
@@ -23,11 +25,13 @@ Customize palm parameters and request multiple outputs:
 
 ```julia
 # Read the parameters from a YAML file (provided in the example folder of the package).
-using YAML
-parameters = YAML.load_file(joinpath(dirname(dirname(pathof(XPalm))), "examples/xpalm_parameters.yml"))
+using XPalm, CSV, DataFrames, YAML
+parameters = YAML.load_file(joinpath(pkgdir(XPalm), "examples", "xpalm_parameters.yml"); dicttype=Dict{String,Any})
+parameters["radiation"]["k"] = 0.6
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Create palm with custom parameters
 p = XPalm.Palm(parameters=parameters)
@@ -43,6 +47,10 @@ results = xpalm(
     ),
     palm = p,
 )
+for table in values(results)
+    table.date = raw.date[table.timestep]
+end
+first(results[:Plant], 5)
 ```
 
 You can also import the parameters from a JSON file using the `JSON` package:
@@ -71,6 +79,22 @@ fruit mass. For example, 6 kg of fruit dry matter from 1,000 fruits gives
 a mean of 6 g of dry matter per fruit. Use the upper range of these bunch
 means from well-filled bunches on mature palms under favorable growing
 conditions to inform the potential.
+
+## Prepare daily humidity once
+
+The bundled `0-data/meteo.csv` contains fractional `Rh_min` and `Rh_max`.
+For example, the first day has about 0.378 and 0.933. The `ET0_BP` equation
+expects percentages, so the example converts these to 37.8 and 93.3 before
+simulation. It leaves the daily mean `Rh` unchanged.
+
+The old file used percentages. If your data already contain percentages, use
+`humidity_extrema_in_percent=true`. No value-based detection is performed.
+Existing calls to `xpalm(raw, ...)` still pass values through unchanged,
+including the historical interpretation of the bundled file. Keep that
+path when reproducing earlier results. The corrected example can change
+evapotranspiration, soil water and growth. Recheck calibrations separately.
+
+See [`XPalm.prepare_weather`](@ref) for the daily input requirements.
 
 ## Meteorological input contracts
 

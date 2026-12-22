@@ -118,12 +118,14 @@ Run a simple simulation using default parameters and meteorological data:
 using XPalm, CSV, DataFrames
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Run simulation
-df = xpalm(meteo, DataFrame;
-    vars = Dict(:Scene => (:lai,)), # Request LAI as output
-)
+results = xpalm(meteo, DataFrame; vars=Dict(:Scene => (:lai,)))
+scene = results[:Scene]
+scene.date = raw.date[scene.timestep]
+first(scene, 5)
 ```
 
 !!! note
@@ -135,11 +137,13 @@ Customize palm parameters and request multiple outputs:
 
 ```julia
 # Read the parameters from a YAML file (provided in the example folder of the package).
-using YAML
-parameters = YAML.load_file(joinpath(dirname(dirname(pathof(XPalm))), "examples/xpalm_parameters.yml"))
+using XPalm, CSV, DataFrames, YAML
+parameters = YAML.load_file(joinpath(pkgdir(XPalm), "examples", "xpalm_parameters.yml"); dicttype=Dict{String,Any})
+parameters["radiation"]["k"] = 0.6
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Create palm with custom parameters
 p = XPalm.Palm(parameters=parameters)
@@ -155,6 +159,10 @@ results = xpalm(
     ),
     palm = p,
 )
+for table in values(results)
+    table.date = raw.date[table.timestep]
+end
+first(results[:Plant], 5)
 ```
 
 You can also import the parameters from a JSON file using the `JSON` package:

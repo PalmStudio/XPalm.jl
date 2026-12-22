@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Daily weather
+
+- Use `XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)` with
+  the bundled fractional humidity data. The corrected examples can change
+  potential evapotranspiration and subsequent water and growth estimates.
+  Existing raw-input runs and numerical reference files are unchanged.
+- Set `parameters["radiation"]["k"]` in the worked example. Output tables
+  are keyed by scale and dates are matched using their timestep column.
+
 ### Dependencies
 
 - Support PlantSimEngine 0.16 alongside 0.15 in simulations, examples and benchmarks.
