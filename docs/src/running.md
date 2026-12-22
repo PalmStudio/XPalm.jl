@@ -87,12 +87,19 @@ For example, the first day has about 0.378 and 0.933. The `ET0_BP` equation
 expects percentages, so the example converts these to 37.8 and 93.3 before
 simulation. It leaves the daily mean `Rh` unchanged.
 
-The old file used percentages. If your data already contain percentages, use
+If your data already contain percentages, use
 `humidity_extrema_in_percent=true`. No value-based detection is performed.
 Existing calls to `xpalm(raw, ...)` still pass values through unchanged,
-including the historical interpretation of the bundled file. Keep that
-path when reproducing earlier results. The corrected example can change
-evapotranspiration, soil water and growth. Recheck calibrations separately.
+including the historical interpretation of the bundled file. The 4,160-day
+regression test retains those inputs to isolate changes to the model.
+For new work, prepare the weather once and check your calibration. Changing
+humidity units can affect soil water and growth even if the final harvest
+total stays the same.
+
+!!! note
+    In the bundled example, nine days have a reported mean humidity above
+    the daily maximum. The reader leaves these observations unchanged.
+    Check the source measurements before using this example for calibration.
 
 See [`XPalm.prepare_weather`](@ref) for the daily input requirements.
 

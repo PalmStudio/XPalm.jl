@@ -21,4 +21,4 @@ XPalm = {path = ".."}
 MultiScaleTreeGraph = "0.16"
 PlantMeteo = "0.8.2, 0.9"
 PlantSimEngine = "0.15, 0.16"
-XPalm = "0.7"
+XPalm = "0.8"

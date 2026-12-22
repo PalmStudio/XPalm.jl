@@ -64,14 +64,13 @@ Fraction of transpirable soil water (FTSW) over time:
 
 ### Numerical regression reference
 
-XPalm keeps a compact, versioned reference for this default full-cycle
-simulation. It samples monthly values at Scene, Plant, and Soil scales, records
-every bunch harvest, and checks cumulative bunch and oil yield against the
-accepted behavior for the current development version. Ordinary local tests
-skip this several-minute check; one pinned CI job runs it. See the
-[`test/references/regression`](test/references/regression/README.md) index for
-the active baseline, historical references, provenance, and update
-instructions.
+The [0.8.0 reference](test/references/regression/v0.8.0/README.md)
+checks 4,160 days of growth, monthly scene, plant and soil values, each harvest
+and cumulative bunch and oil yield. To isolate changes in the model, this test
+preserves the historical raw weather. For new simulations, follow the
+[weather example](docs/src/running.md) and check the units of the humidity
+extrema. See the [lifecycle changes](docs/src/reproductive_lifecycle.md)
+before reusing a calibration from 0.7.0.
 
 ## Installation
 
