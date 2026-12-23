@@ -11,8 +11,10 @@ jobs:
   benchmark:
     name: 4160 days, full warm-up, AB and BA
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 400
     env:
+      # As in CI, build the package image serially. Run the benchmark with two threads.
+      JULIA_IMAGE_THREADS: "1"
       JULIA_NUM_THREADS: "2"
     steps:
       - uses: actions/checkout@v7
@@ -25,14 +27,22 @@ jobs:
           version: "1.12.1"
       - uses: julia-actions/cache@v3
       - name: Instantiate and record the registered environment
-        timeout-minutes: 20
+        timeout-minutes: 60
         shell: julia --project=test --color=yes {0}
         run: |
           using Pkg, TOML
-          Pkg.instantiate()
+          # Record memory pressure while Julia builds the package images, before timing.
+          monitor = Timer(60; interval=60) do _
+              @info "Building package images" available_MiB=Sys.free_memory() ÷ 2^20
+          end
+          try
+              Pkg.instantiate()
+          finally
+              close(monitor)
+          end
           using XPalm, PlantSimEngine, PlantGeom, MultiScaleTreeGraph, PlantMeteo
           @assert realpath(pkgdir(XPalm)) == realpath(pwd())
-          @assert v"0.15" <= pkgversion(PlantSimEngine) < v"0.16"
+          @assert v"0.15" <= pkgversion(PlantSimEngine) < v"0.17"
           @assert v"0.21" <= pkgversion(PlantGeom) < v"0.22"
           dependencies = Pkg.dependencies()
           sources = Dict{String,Any}()
@@ -58,11 +68,11 @@ jobs:
               ); sorted=true)
           end
           @assert isempty(readchomp(`git status --porcelain`))
-      - name: Verify the unchanged v0.7.0-dev numerical oracle
-        timeout-minutes: 10
+      - name: Verify the v0.8.0 full-cycle numerical reference
+        timeout-minutes: 25
         run: julia --project=test --color=yes test/runtests.jl reference-regression
       - name: Full warm-up and AB measurement
-        timeout-minutes: 15
+        timeout-minutes: 40
         shell: julia --project=test --color=yes {0}
         run: |
           include(joinpath(pwd(), "benchmark", "vpalm_geometry_performance.jl"))
@@ -74,7 +84,7 @@ jobs:
               nsteps=4160, warmup_steps=4160, order=(false, true),
           )
       - name: Full warm-up and BA measurement in a fresh process
-        timeout-minutes: 15
+        timeout-minutes: 40
         shell: julia --project=test --color=yes {0}
         run: |
           include(joinpath(pwd(), "benchmark", "vpalm_geometry_performance.jl"))

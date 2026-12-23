@@ -64,14 +64,13 @@ Fraction of transpirable soil water (FTSW) over time:
 
 ### Numerical regression reference
 
-XPalm keeps a compact, versioned reference for this default full-cycle
-simulation. It samples monthly values at Scene, Plant, and Soil scales, records
-every bunch harvest, and checks cumulative bunch and oil yield against the
-accepted behavior for the current development version. Ordinary local tests
-skip this several-minute check; one pinned CI job runs it. See the
-[`test/references/regression`](test/references/regression/README.md) index for
-the active baseline, historical references, provenance, and update
-instructions.
+The [0.8.0 reference](test/references/regression/v0.8.0/README.md)
+checks 4,160 days of growth, monthly scene, plant and soil values, each harvest
+and cumulative bunch and oil yield. To isolate changes in the model, this test
+preserves the historical raw weather. For new simulations, follow the
+[weather example](docs/src/running.md) and check the units of the humidity
+extrema. See the [lifecycle changes](docs/src/reproductive_lifecycle.md)
+before reusing a calibration from 0.7.0.
 
 ## Installation
 
@@ -118,12 +117,14 @@ Run a simple simulation using default parameters and meteorological data:
 using XPalm, CSV, DataFrames
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Run simulation
-df = xpalm(meteo, DataFrame;
-    vars = Dict(:Scene => (:lai,)), # Request LAI as output
-)
+results = xpalm(meteo, DataFrame; vars=Dict(:Scene => (:lai,)))
+scene = results[:Scene]
+scene.date = raw.date[scene.timestep]
+first(scene, 5)
 ```
 
 !!! note
@@ -135,11 +136,13 @@ Customize palm parameters and request multiple outputs:
 
 ```julia
 # Read the parameters from a YAML file (provided in the example folder of the package).
-using YAML
-parameters = YAML.load_file(joinpath(dirname(dirname(pathof(XPalm))), "examples/xpalm_parameters.yml"))
+using XPalm, CSV, DataFrames, YAML
+parameters = YAML.load_file(joinpath(pkgdir(XPalm), "examples", "xpalm_parameters.yml"); dicttype=Dict{String,Any})
+parameters["radiation"]["k"] = 0.6
 
 # Load example meteorological data
-meteo = CSV.read(joinpath(dirname(dirname(pathof(XPalm))), "0-data/meteo.csv"), DataFrame)
+raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
 # Create palm with custom parameters
 p = XPalm.Palm(parameters=parameters)
@@ -155,6 +158,10 @@ results = xpalm(
     ),
     palm = p,
 )
+for table in values(results)
+    table.date = raw.date[table.timestep]
+end
+first(results[:Plant], 5)
 ```
 
 You can also import the parameters from a JSON file using the `JSON` package:

@@ -13,7 +13,8 @@ Compute potential evapotranspiration
 # Environment inputs
 
 - `Tmin`, `Tmax`: daily minimum and maximum air temperatures.
-- `Rh_min`, `Rh_max`: daily minimum and maximum relative humidities.
+- `Rh_min`, `Rh_max`: daily minimum and maximum relative humidities in percent
+  (0–100). For fractional extrema, use `XPalm.prepare_weather` at import.
 - `Rg`: daily global radiation.
 - `Wind`: wind speed.
 - `date`: date of the meteorological record.
@@ -56,8 +57,8 @@ function PlantSimEngine.run!(m::ET0_BP, status, environment, constants, context=
 
     Tmin = environment.Tmin
     Tmax = environment.Tmax
-    RHmin = environment.Rh_min #check plantMeteo variable names
-    RHmax = environment.Rh_max #check plantMeteo variable names
+    RHmin = environment.Rh_min
+    RHmax = environment.Rh_max
     Rg = environment.Rg
     windspeed = environment.Wind
 

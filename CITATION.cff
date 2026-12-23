@@ -27,9 +27,6 @@ authors:
   - given-names: Jean
     family-names: Dauzat
     affiliation: CIRAD
-identifiers:
-  - type: swh
-    value: 'swh:1:dir:a92b3660e4387b5ffc4a915c849bea7c0808b199'
 repository-code: 'https://github.com/PalmStudio/XPalm.jl'
 url: 'https://palmstudio.github.io/XPalm.jl/stable/'
 abstract: >-
@@ -46,6 +43,4 @@ keywords:
   - Development
   - Julia language
 license: MIT
-commit: f5842c4ea02aafa48443311f46a82a0c3fcba32a
-version: 0.3.3
-date-released: '2025-06-04'
+version: 0.8.0

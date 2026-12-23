@@ -1,29 +1,43 @@
 # Changelog
 
-## Unreleased
+## 0.8.0
 
-### Dependencies
+XPalm now separates leaf pruning from harvest and restores rainfall recharge
+in the rooted soil. These corrections affect harvest timing, bunch counts
+and water stress. Recheck calibrated parameters before comparing new
+trajectories with results from 0.7.0.
 
-- Support PlantGeom 0.21 alongside 0.20. Tests and documentation use the 0.21 series.
+### Growth and water balance
 
-### Reproductive lifecycle corrections
+- Pruning a leaf leaves its immature reproductive organ in place. Abortion
+  decisions persist through the current day. Harvested mass and fruit
+  counts return to zero after each harvest event.
+- Effective rainfall now reaches both the bulk soil and its overlapping
+  rooted portion. The [lifecycle guide](docs/src/reproductive_lifecycle.md)
+  explains the assumptions and diagnostics.
+- The [4,160-day reference](test/references/regression/v0.8.0/README.md)
+  preserves the historical raw inputs. It gives 220 simulated bunches
+  compared with 118 in 0.7.0. The previous reference remains available.
+  The default parameters and fixed demand for fruit growth are unchanged.
 
-- Separate rank-based leaf pruning from reproductive harvest. Pruning a leaf no
-  longer terminates its immature inflorescence or labels stalk-only removals as
-  mature harvests. This corrects a mechanism that delayed the first fruit-bearing
-  harvest in the CIGE diagnostic; the existing thermal maturity threshold remains.
-- Preserve an abortion decision made during the current phenology step, and reset
-  daily harvested fruit counts and masses after their event day.
-- Restore effective-rainfall recharge of the rooted BP soil view after updating
-  the overlapping bulk view, preventing spurious water stress from consumed
-  rainfall bookkeeping. Soil and drought-response parameters are unchanged.
-- Document the diagnostic sequence, archived early-production comparisons and
-  management assumptions in the [lifecycle note](docs/src/reproductive_lifecycle.md).
-  These corrections intentionally change model behavior; published numerical
-  fixtures and physiological defaults are not rewritten or recalibrated here.
-- Add a separately named unreleased full-cycle numerical candidate and protect
-  all released v0.7.0 reference files with checksums. The new candidate is
-  reviewed with these intentional lifecycle and soil changes.
+### Weather and parameters
+
+- Use `XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)` for the
+  bundled CSV. Use `true` for humidity extrema already in percent. Existing
+  calls with raw data still pass the values through unchanged.
+- The [examples](docs/src/running.md) show how to reuse daily weather,
+  change the radiation extinction coefficient and match output dates by
+  timestep. They explain how to estimate the potential mean dry mass of
+  a fruit from a mature bunch.
+
+### Execution and dependencies
+
+- Support PlantSimEngine 0.16 alongside 0.15 and PlantGeom 0.21 alongside 0.20.
+- Declare reproductive state at birth and share the reserve allocation
+  calculation across interactive and JuliaC execution.
+- Precompile an initial growth cycle and a call using daily weather rows.
+  Package precompilation takes longer and uses more disk space. Later
+  sessions can reuse the compiled methods.
 
 ## 0.7.0
 

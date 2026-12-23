@@ -116,6 +116,7 @@ end
 
 @testset "Micrometeorology" begin
     include(joinpath(dirtest, "test-micrometeo.jl"))
+    include(joinpath(dirtest, "test-prepare-weather.jl"))
 end
 
 @testset "Environment input contracts" begin
@@ -156,6 +157,7 @@ end
 
 @testset "Reproductive lifecycle" begin
     include(joinpath(dirtest, "test-reproductive-lifecycle.jl"))
+    include(joinpath(dirtest, "test-native-model-boundaries.jl"))
 end
 
 @testset "Maintenance respiration" begin
