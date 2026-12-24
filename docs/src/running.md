@@ -24,12 +24,19 @@ the scene. To run several scenarios with the same weather, prepare `meteo` once
 and reuse it. The output format is independent of the input format. Calling
 `xpalm(meteo)` returns a PlantSimEngine simulation.
 
-XPalm precompiles the default simulation using daily rows like those in this
-example. The column order and types are part of the row type in Julia.
-Changing them, requesting other outputs or enabling architecture can trigger
-compilation on the first call. Native PlantMeteo `Weather` objects keep their
-metadata and use their own type. The first run with this type can take longer
-than in XPalm 0.8.0.
+With a version of PlantSimEngine that provides `prepare_daily_weather`,
+the default physiology run prepares the daily inputs used by the models.
+You can pass a native PlantMeteo `Weather` or prepared rows to the same
+`xpalm` call. If the required fields have the same types, the simulation
+can reuse compiled code even when other columns differ or appear in
+another order. Station metadata remains on `simulation.model.environment`
+when you supply a `Weather`.
+
+Each call prepares a new snapshot. Changes made after the simulation
+starts do not affect that run. Use `xpalm_scene` when you need the full
+weather rows in custom models. Architecture runs and earlier versions of
+PlantSimEngine retain the original sampling path. The first call can
+require more compilation for these cases or for different output types.
 
 Preparing the weather leaves the original table unchanged. If you edit the
 source data, prepare the rows again to pick up the changes.

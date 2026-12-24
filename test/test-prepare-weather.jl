@@ -109,3 +109,31 @@ end
     @test all(isequal(tables[key], DataFrame(by_row[key])) for key in keys(vars))
     @test tables[:Scene].lai == [r.value for r in collect_outputs(simulation, :Scene__lai; sink=nothing)]
 end
+
+if isdefined(PlantSimEngine, :prepare_daily_weather)
+    @testset "Daily drivers share a simulation type across weather layouts" begin
+        raw = CSV.File(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"); limit=3, ntasks=1)
+        rows = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
+        weather = PlantSimEngine.Weather([
+            PlantSimEngine.Atmosphere(; row..., P=100.0, Ri_SW_f=row.Rg, station=:a)
+            for row in rows
+        ], (site=:demo,))
+        alternate = PlantSimEngine.Weather([
+            PlantSimEngine.Atmosphere(;
+                row.date, row.duration, row.T, row.Wind, row.Rh,
+                row.Rh_min, row.Rh_max, row.Tmax, row.Tmin, row.Precipitations,
+                row.Rg, row.Ri_PAR_f, P=100.0, Ri_SW_f=row.Rg,
+            ) for row in rows
+        ])
+        @test typeof(alternate) !== typeof(weather)
+        by_rows = xpalm(rows)
+        by_weather = xpalm(weather)
+        other = xpalm(alternate)
+        @test typeof(by_weather) === typeof(by_rows) === typeof(other)
+        @test by_weather.model.environment === weather
+        @test by_rows.model.environment === rows
+        @test other.model.environment === alternate
+        @test output_values(by_weather, :Scene__lai) == output_values(by_rows, :Scene__lai)
+        @test output_values(other, :Scene__lai) == output_values(by_rows, :Scene__lai)
+    end
+end

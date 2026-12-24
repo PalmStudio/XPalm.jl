@@ -72,18 +72,29 @@ end
 
 # Specialize the scene and runner on the prepared rows, independently of the input table.
 function _run_xpalm(weather, palm, architecture, vars)
-    scene = xpalm_scene(palm; architecture, environment=weather)
-    return PlantSimEngine.run!(
-        scene;
-        steps=_nsteps(weather),
-        outputs=_output_requests(vars),
-    )
+    apps = model_applications(palm; architecture)
+    # Only the standard physiology applications have audited daily field reads.
+    environment = if !architecture && isdefined(PlantSimEngine, :prepare_daily_weather)
+        PlantSimEngine.prepare_daily_weather(weather, apps)
+    else
+        weather
+    end
+    return _run_daily_scene(palm, apps, environment, _nsteps(weather), vars)
+end
+
+function _run_daily_scene(palm, apps, environment, steps, vars)
+    scene = _xpalm_scene(palm, apps, environment)
+    return PlantSimEngine.run!(scene; steps, outputs=_output_requests(vars))
 end
 
 function xpalm_scene(palm::Palm; architecture=false, environment=nothing)
+    return _xpalm_scene(palm, model_applications(palm; architecture), environment)
+end
+
+function _xpalm_scene(palm, applications, environment)
     return PlantSimEngine.CompositeModel(
         palm.mtg;
-        applications=model_applications(palm; architecture=architecture),
+        applications,
         environment=environment,
         status=_xpalm_initial_status,
     )

@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Prepare column-oriented weather tables before building the simulation scene.
-  Both `xpalm` methods reuse the same runner. The precompilation example now
-  covers growth and the default LAI output in a single run with daily rows.
-  A first call using native `Weather` can require additional compilation.
+- Both `xpalm` methods prepare column tables before constructing the scene.
+  On engines with `PlantSimEngine.prepare_daily_weather`, the default
+  physiology run shares compiled simulation code between daily rows and
+  native weather with the same input types. See the [weather guide](docs/src/running.md).
 
 ## 0.8.0
 
