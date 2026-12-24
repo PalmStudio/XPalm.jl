@@ -3,7 +3,9 @@
 ## Unreleased
 
 - Prepare column-oriented weather tables before building the simulation scene.
-  Both `xpalm` methods reuse the same runner.
+  Both `xpalm` methods reuse the same runner. The precompilation example now
+  covers growth and the default LAI output in a single run with daily rows.
+  A first call using native `Weather` can require additional compilation.
 
 ## 0.8.0
 
