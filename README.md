@@ -111,17 +111,16 @@ Once closed, you can re-open this notebook by running the same command again. If
 
 #### Basic simulation
 
-Run a simple simulation using default parameters and meteorological data:
+Start with the daily weather file included in XPalm. The default simulation
+tracks the leaf area index (LAI) of the scene.
 
 ```julia
 using XPalm, CSV, DataFrames
 
-# Load example meteorological data
-raw = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame)
+raw = CSV.File(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"))
 meteo = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
 
-# Run simulation
-results = xpalm(meteo, DataFrame; vars=Dict(:Scene => (:lai,)))
+results = xpalm(meteo, DataFrame)
 scene = results[:Scene]
 scene.date = raw.date[scene.timestep]
 first(scene, 5)
@@ -129,6 +128,12 @@ first(scene, 5)
 
 !!! note
     You need to install the `CSV` and `DataFrames` packages to run the example above. You can install them by running `] add CSV DataFrames`.
+
+You can also pass a `DataFrame` directly to `xpalm` when the humidity extrema
+are already in percent. XPalm converts its columns to daily rows before building
+the scene. To run several scenarios with the same weather, prepare `meteo` once
+and reuse it. The output format is independent of the input format. Calling
+`xpalm(meteo)` returns a PlantSimEngine simulation.
 
 #### Advanced Usage
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Prepare column-oriented weather tables before building the simulation scene.
+  Both `xpalm` methods reuse the same runner.
+
 ## 0.8.0
 
 XPalm now separates leaf pruning from harvest and restores rainfall recharge
