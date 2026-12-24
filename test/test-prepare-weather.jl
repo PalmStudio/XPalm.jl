@@ -67,3 +67,73 @@ end
     potential = plant.aPPFD ./ PlantSimEngine.Constants().J_to_umol .* radiation["RUE"]
     @test plant.carbon_assimilation ≈ potential .* reduction
 end
+
+@testset "Weather tables reach the runner as daily rows" begin
+    day = (date=Date(2025, 1, 1), T=25.0f0, Rh_min=0.25, Rh_max=0.75, station=:a)
+    daily = [merge(day, (duration=Day(1),))]
+    @test XPalm._ensure_meteo_duration(daily) === daily
+    @test XPalm._ensure_meteo_duration([day]) == daily
+    @test XPalm._ensure_meteo_duration(DataFrame([day])) == daily
+
+    source = DataFrame([merge(day, (duration=Hour(24),))])
+    original = copy(source)
+    for table in (source, view(source, :, :), XPalm.Tables.columntable(source))
+        rows = XPalm._ensure_meteo_duration(table)
+        @test rows isa Vector{<:NamedTuple}
+        @test isconcretetype(eltype(rows))
+        @test only(rows) === merge(day, (duration=Hour(24),))
+    end
+    @test source == original
+    native = PlantSimEngine.Weather([PlantSimEngine.Atmosphere(;
+        date=day.date, duration=Day(1), T=26.5, Tmin=22.0, Tmax=31.0,
+        Rh=0.7, Rh_min=60.0, Rh_max=95.0, Wind=1.0, P=100.0,
+        Rg=16.0, Ri_SW_f=16.0, Ri_PAR_f=8.0, Precipitations=3.0,
+    )])
+    @test XPalm._ensure_meteo_duration(native) === native
+end
+
+@testset "Column and row weather agree across public calls" begin
+    weather = CSV.read(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"), DataFrame; limit=30, ntasks=1)
+    raw = copy(weather)
+    simulation = xpalm(weather)
+    @test weather == raw
+    weather.duration = fill(Day(1), nrow(weather))
+    rows = XPalm.Tables.rowtable(weather)
+    @test simulation.model.environment == rows
+    @test xpalm(weather).model.environment == rows
+    @test xpalm(rows).model.environment === rows
+
+    vars = Dict(:Scene => (:ET0, :lai), :Soil => (:ftsw,))
+    tables = xpalm(weather, DataFrame; vars)
+    by_row = xpalm(rows, identity; vars)
+    @test all(isequal(tables[key], DataFrame(by_row[key])) for key in keys(vars))
+    @test tables[:Scene].lai == [r.value for r in collect_outputs(simulation, :Scene__lai; sink=nothing)]
+end
+
+if isdefined(PlantSimEngine, :prepare_daily_weather)
+    @testset "Daily drivers share a simulation type across weather layouts" begin
+        raw = CSV.File(joinpath(pkgdir(XPalm), "0-data", "meteo.csv"); limit=3, ntasks=1)
+        rows = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
+        weather = PlantSimEngine.Weather([
+            PlantSimEngine.Atmosphere(; row..., P=100.0, Ri_SW_f=row.Rg, station=:a)
+            for row in rows
+        ], (site=:demo,))
+        alternate = PlantSimEngine.Weather([
+            PlantSimEngine.Atmosphere(;
+                row.date, row.duration, row.T, row.Wind, row.Rh,
+                row.Rh_min, row.Rh_max, row.Tmax, row.Tmin, row.Precipitations,
+                row.Rg, row.Ri_PAR_f, P=100.0, Ri_SW_f=row.Rg,
+            ) for row in rows
+        ])
+        @test typeof(alternate) !== typeof(weather)
+        by_rows = xpalm(rows)
+        by_weather = xpalm(weather)
+        other = xpalm(alternate)
+        @test typeof(by_weather) === typeof(by_rows) === typeof(other)
+        @test by_weather.model.environment === weather
+        @test by_rows.model.environment === rows
+        @test other.model.environment === alternate
+        @test output_values(by_weather, :Scene__lai) == output_values(by_rows, :Scene__lai)
+        @test output_values(other, :Scene__lai) == output_values(by_rows, :Scene__lai)
+    end
+end

@@ -34,11 +34,14 @@ end
 
 Run the XPalm model with daily weather. Raw rows use percent humidity extrema for
 `ET0_BP`. Call [`XPalm.prepare_weather`](@ref) first for fractional extrema.
+Column-oriented tables are read into named tuples before the scene is built.
+This preserves the values and supplied durations. Without a duration, each
+row spans one day. Reuse prepared rows across runs to avoid copying columns.
 
 # Arguments
 
-- `meteo`: DataFrame with the meteo data
-- `sink`: a `Tables.jl` compatible sink function to format the results, for exemple a `DataFrame`
+- `meteo`: daily weather as a Tables.jl table, for example a DataFrame or a vector of named tuples.
+- `sink`: a function that converts each table of output rows, for example `DataFrame`.
 - `vars`: A dictionary with the outputs to be returned for each scale of simulation
 - `architecture`: A boolean indicating whether to compute the 3D architecture of the palm (default is false)
 - `palm`: the Palm object with the parameters of the model
@@ -59,30 +62,39 @@ results[:Scene]
 ```
 """
 function xpalm(meteo, sink; vars=Dict(:Scene => (:lai,)), architecture=false, palm=Palm(initiation_age=0, parameters=default_parameters(), architecture=architecture))
-    meteo_with_duration = _ensure_meteo_duration(meteo)
-    scene = xpalm_scene(palm; architecture=architecture, environment=meteo_with_duration)
-    sim = PlantSimEngine.run!(
-        scene;
-        steps=_nsteps(meteo_with_duration),
-        outputs=_output_requests(vars),
-    )
+    sim = xpalm(meteo; vars, architecture, palm)
     return _collect_xpalm_outputs(sim, sink, vars)
 end
 
 function xpalm(meteo; vars=Dict(:Scene => (:lai,)), architecture=false, palm=Palm(initiation_age=0, parameters=default_parameters(), architecture=architecture))
-    meteo_with_duration = _ensure_meteo_duration(meteo)
-    scene = xpalm_scene(palm; architecture=architecture, environment=meteo_with_duration)
-    return PlantSimEngine.run!(
-        scene;
-        steps=_nsteps(meteo_with_duration),
-        outputs=_output_requests(vars),
-    )
+    return _run_xpalm(_ensure_meteo_duration(meteo), palm, architecture, vars)
+end
+
+# Specialize the scene and runner on the prepared rows, independently of the input table.
+function _run_xpalm(weather, palm, architecture, vars)
+    apps = model_applications(palm; architecture)
+    # Only the standard physiology applications have audited daily field reads.
+    environment = if !architecture && isdefined(PlantSimEngine, :prepare_daily_weather)
+        PlantSimEngine.prepare_daily_weather(weather, apps)
+    else
+        weather
+    end
+    return _run_daily_scene(palm, apps, environment, _nsteps(weather), vars)
+end
+
+function _run_daily_scene(palm, apps, environment, steps, vars)
+    scene = _xpalm_scene(palm, apps, environment)
+    return PlantSimEngine.run!(scene; steps, outputs=_output_requests(vars))
 end
 
 function xpalm_scene(palm::Palm; architecture=false, environment=nothing)
+    return _xpalm_scene(palm, model_applications(palm; architecture), environment)
+end
+
+function _xpalm_scene(palm, applications, environment)
     return PlantSimEngine.CompositeModel(
         palm.mtg;
-        applications=model_applications(palm; architecture=architecture),
+        applications,
         environment=environment,
         status=_xpalm_initial_status,
     )
@@ -192,15 +204,14 @@ end
 """
     _ensure_meteo_duration(meteo)
 
-Ensure each meteo row defines `duration` (required by recent PlantSimEngine versions).
-When missing, default to a daily timestep (`Dates.Day(1)`).
+Prepare column tables once, before their type reaches the scene. Keep existing
+row sources (including PlantMeteo weather) when they already define a duration.
 """
 function _ensure_meteo_duration(meteo)
-    rows = Tables.rows(meteo)
-    first_state = iterate(rows)
+    first_state = iterate(Tables.rows(meteo))
     isnothing(first_state) && return meteo
-    hasproperty(first_state[1], :duration) && return meteo
-
-    rowtable = Tables.rowtable(meteo)
-    return [merge(row, (duration=Dates.Day(1),)) for row in rowtable]
+    if hasproperty(first_state[1], :duration)
+        return Tables.columnaccess(meteo) ? Tables.rowtable(meteo) : meteo
+    end
+    return [merge(row, (duration=Dates.Day(1),)) for row in Tables.namedtupleiterator(meteo)]
 end

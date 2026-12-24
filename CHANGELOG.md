@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Both `xpalm` methods prepare column tables before constructing the scene.
+  On engines with `PlantSimEngine.prepare_daily_weather`, the default
+  physiology run shares compiled simulation code between daily rows and
+  native weather with the same input types. See the [weather guide](docs/src/running.md).
+
 ## 0.8.0
 
 XPalm now separates leaf pruning from harvest and restores rainfall recharge

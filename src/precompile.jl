@@ -11,18 +11,23 @@ using PrecompileTools: @compile_workload, @setup_workload
         for i in 0:1057
     ]
 
+    # Cover the full growth path once. Earlier engines specialize separately
+    # on native Weather, so keep the previous workload for those versions.
+    csv_rows = [
+        (; row.date, row.T, row.Tmin, row.Tmax, row.Wind, row.Rh,
+            row.Rh_max, row.Rh_min, row.Precipitations, row.Ri_PAR_f, row.Rg, row.duration)
+        for row in forcing
+    ]
     @compile_workload begin
-        palm = Palm(; initiation_age=0, parameters=default_parameters(), architecture=false)
-        weather = PlantSimEngine.Weather([PlantSimEngine.Atmosphere(; row...) for row in forcing])
-        scene = xpalm_scene(palm; architecture=false, environment=weather)
-        simulation = PlantSimEngine.run!(scene; steps=0, outputs=:none, constants=PlantSimEngine.Constants())
-        PlantSimEngine.continue!(simulation; steps=length(forcing))
-
-        csv_rows = [
-            (; row.date, row.T, row.Tmin, row.Tmax, row.Wind, row.Rh,
-                row.Rh_max, row.Rh_min, row.Precipitations, row.Ri_PAR_f, row.Rg, row.duration)
-            for row in forcing[1:1]
-        ]
-        xpalm(csv_rows)
+        if isdefined(PlantSimEngine, :prepare_daily_weather)
+            xpalm(csv_rows)
+        else
+            palm = Palm(; initiation_age=0, parameters=default_parameters(), architecture=false)
+            weather = PlantSimEngine.Weather([PlantSimEngine.Atmosphere(; row...) for row in forcing])
+            scene = xpalm_scene(palm; architecture=false, environment=weather)
+            simulation = PlantSimEngine.run!(scene; steps=0, outputs=:none, constants=PlantSimEngine.Constants())
+            PlantSimEngine.continue!(simulation; steps=length(forcing))
+            xpalm(csv_rows[1:1])
+        end
     end
 end
