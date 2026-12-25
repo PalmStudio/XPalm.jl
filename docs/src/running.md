@@ -49,14 +49,14 @@ the default architecture workload once with `XPalm3DCache`. It stores
 compiled code. Each call still builds a palm and runs the model on the
 weather you supply.
 
-The helper is a local package in this checkout. Start in a separate
-simulation project that uses this copy of XPalm and has CSV installed.
-Keep the checkout at the same path. Run this once in that project.
+In a project with XPalm 0.8 and CSV installed, add the helper once.
+Julia downloads the subpackage from the XPalm repository and records
+the revision in your project's `Manifest.toml`. You can keep using XPalm
+from the General registry.
 
 ```julia
-using Pkg, XPalm
-Pkg.develop(path=joinpath(pkgdir(XPalm), "lib", "XPalm3DCache"))
-Pkg.precompile("XPalm3DCache")
+using Pkg
+Pkg.add(url="https://github.com/PalmStudio/XPalm.jl.git", subdir="lib/XPalm3DCache")
 ```
 
 Open a fresh Julia session with the same project and load the helper
@@ -77,9 +77,15 @@ the helper also takes time in each session. Julia can rebuild the cache
 after a dependency or version change. Different weather column types,
 column order, models or output requests can still trigger compilation.
 
-For physiology alone, use XPalm as usual. To stop using the helper, remove
-`XPalm3DCache` from your imports. Run `Pkg.rm("XPalm3DCache")` if you also
-want to remove it from the simulation project.
+For physiology alone, use XPalm as usual. To skip loading the helper, omit
+`XPalm3DCache` from your imports. To also skip its precompilation when
+updating your project, remove it with `Pkg.rm("XPalm3DCache")`.
+
+!!! tip "Testing a local checkout"
+    If your project uses a development checkout of XPalm, you can track the
+    helper in that checkout by replacing the `Pkg.add` call above with
+    `Pkg.develop(path=joinpath(pkgdir(XPalm), "lib", "XPalm3DCache"))`
+    after `using XPalm`. Keep that checkout at the same path.
 
 #### Advanced Usage
 
