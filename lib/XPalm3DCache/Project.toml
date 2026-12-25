@@ -1,0 +1,21 @@
+name = "XPalm3DCache"
+uuid = "e3346716-70b1-42b9-9b82-bf67c4c66958"
+version = "0.1.0"
+
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+PrecompileTools = "aea7be01-6a6a-4083-8856-8a6e6704d82a"
+XPalm = "6b523e1e-d512-416c-8e51-a8fbef0064e7"
+
+[compat]
+Dates = "1"
+PrecompileTools = "1"
+XPalm = "0.8"
+julia = "1.10"
+
+[extras]
+CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["CSV", "Test"]
