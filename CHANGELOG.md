@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- [XPalm3DCache](docs/src/running.md#optional-3d-precompilation) is an
+  optional local package for repeated 3D simulations across Julia sessions.
+  XPalm's standard precompilation workload and dependencies are unchanged.
+
 - Both `xpalm` methods prepare column tables before constructing the scene.
   On engines with `PlantSimEngine.prepare_daily_weather`, the default
   physiology run shares compiled simulation code between daily rows and

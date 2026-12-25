@@ -41,6 +41,46 @@ require more compilation for these cases or for different output types.
 Preparing the weather leaves the original table unchanged. If you edit the
 source data, prepare the rows again to pick up the changes.
 
+#### Optional 3D precompilation
+
+Use `xpalm(meteo; architecture=true)` directly for occasional 3D runs.
+If you run 3D simulations in several Julia sessions, you can precompile
+the default architecture workload once with `XPalm3DCache`. It stores
+compiled code. Each call still builds a palm and runs the model on the
+weather you supply.
+
+The helper is a local package in this checkout. Start in a separate
+simulation project that uses this copy of XPalm and has CSV installed.
+Keep the checkout at the same path. Run this once in that project.
+
+```julia
+using Pkg, XPalm
+Pkg.develop(path=joinpath(pkgdir(XPalm), "lib", "XPalm3DCache"))
+Pkg.precompile("XPalm3DCache")
+```
+
+Open a fresh Julia session with the same project and load the helper
+before the first 3D simulation.
+
+```julia
+using XPalm, XPalm3DCache, CSV
+
+file = joinpath(pkgdir(XPalm), "0-data", "meteo.csv")
+raw = CSV.File(file; limit=90, ntasks=1)
+weather = XPalm.prepare_weather(raw; humidity_extrema_in_percent=false)
+simulation = xpalm(weather; architecture=true)
+```
+
+Precompilation runs 180 synthetic days to cover organ creation. Budget
+several minutes and extra disk space when building the cache. Loading
+the helper also takes time in each session. Julia can rebuild the cache
+after a dependency or version change. Different weather column types,
+column order, models or output requests can still trigger compilation.
+
+For physiology alone, use XPalm as usual. To stop using the helper, remove
+`XPalm3DCache` from your imports. Run `Pkg.rm("XPalm3DCache")` if you also
+want to remove it from the simulation project.
+
 #### Advanced Usage
 
 Customize palm parameters and request multiple outputs:
