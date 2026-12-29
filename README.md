@@ -135,6 +135,10 @@ the scene. To run several scenarios with the same weather, prepare `meteo` once
 and reuse it. The output format is independent of the input format. Calling
 `xpalm(meteo)` returns a PlantSimEngine simulation.
 
+For 3D architecture use `xpalm(meteo; architecture=true)`. If you start a
+new Julia session for each 3D simulation, see the
+[optional precompilation guide](docs/src/running.md#optional-3d-precompilation).
+
 #### Advanced Usage
 
 Customize palm parameters and request multiple outputs:
