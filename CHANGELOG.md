@@ -1,15 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.8.1
 
-- [XPalm3DCache](docs/src/running.md#optional-3d-precompilation) is an
-  optional package for repeated 3D simulations across Julia sessions.
-  XPalm's standard precompilation workload and dependencies are unchanged.
-
-- Both `xpalm` methods prepare column tables before constructing the scene.
-  On engines with `PlantSimEngine.prepare_daily_weather`, the default
-  physiology run shares compiled simulation code between daily rows and
-  native weather with the same input types. See the [weather guide](docs/src/running.md).
+- XPalm and its examples now support MultiScaleTreeGraph 0.17 alongside 0.16.
+- Both `xpalm` methods convert column tables to daily rows before building
+  the scene. They preserve supplied durations and default to one day per
+  row when no duration is supplied.
+- Starting with PlantSimEngine 0.16.1, the default physiology simulation
+  can reuse compiled code across daily rows and PlantMeteo `Weather`
+  objects when the required fields have the same types. Earlier supported
+  engines keep the previous sampling path. See the [weather guide](docs/src/running.md).
+- For repeated 3D simulations across Julia sessions, install the optional
+  [XPalm3DCache](docs/src/running.md#optional-3d-precompilation) package.
+  It precompiles the default architecture workload at the cost of extra
+  setup time and disk space.
 
 ## 0.8.0
 

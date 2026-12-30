@@ -18,7 +18,7 @@ YAML = "ddb6d928-2868-570f-bddf-ab3f9cf99eb6"
 XPalm = {path = ".."}
 
 [compat]
-MultiScaleTreeGraph = "0.16"
+MultiScaleTreeGraph = "0.16, 0.17"
 PlantMeteo = "0.8.2, 0.9"
 PlantSimEngine = "0.15, 0.16"
 XPalm = "0.8"
